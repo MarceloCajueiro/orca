@@ -42,13 +42,14 @@ import { revealBotItemComment } from './bot-item-comment-reveal'
 import { BotItemHeader } from './BotItemHeader'
 import { setBotItemsStatus } from './use-bot-items'
 import { useBotItemSnoozing } from './BotItemSnooze'
-import { useBotItemView, type BotItemViewRead } from './use-bot-item-view'
+import { useBotItemQuestionRead, useBotItemView, type BotItemViewRead } from './use-bot-item-view'
 import { useBotItemPendingComments } from './use-bot-item-pending-comments'
 import { BotItemsReadFailed } from './BotItemsReadFailed'
 import { BotItemNavRow } from './BotItemStepper'
 import { BotItemLoading } from './BotItemLoading'
 import { BotItemCloseNote } from './BotItemCloseNote'
 import { BOT_ITEM_GUTTER as GUTTER } from './bot-item-gutter'
+import { useBotItemQuickAnswerReport } from './bot-item-quick-answer'
 
 const NO_FOLDERS: never[] = []
 
@@ -276,20 +277,8 @@ export function BotItemBody({
           },
     [deleted, comment, quick, answerNone, answerWaiting, steps, sent]
   )
-  // The waiting question's comment, with its words and quick replies, is read even when it is older
-  // than the loaded page (later comments can push it back): earlier pages load until it shows.
-  const questionId = item.waitingAsk ?? item.question?.eventId
-  const questionUnread =
-    view.eventsRead &&
-    questionId !== undefined &&
-    !view.events.some((event) => event.id === questionId)
-  const { hasEarlier, loadEarlier } = view
-  const earliest = view.events[0]?.id
-  useEffect(() => {
-    if (questionUnread && hasEarlier) {
-      loadEarlier()
-    }
-  }, [questionUnread, hasEarlier, earliest, loadEarlier])
+  useBotItemQuestionRead(view, item)
+  useBotItemQuickAnswerReport(item, view.events, quickReplies, pending.shown)
   const waitingOn = waitingLine ? { ...waitingLine, asker: item.owner.name ?? bot.name } : null
   const links = useNativeChatLinkActions(fileContext?.fileLinkContext ?? null, pane, {
     sessionId: null,

@@ -190,6 +190,23 @@ export function useBotItemView(bot: BotRef, uid: string, listed?: BotItem): BotI
   }
 }
 
+/** The waiting question's comment, with its words and quick replies, is read even when it is older
+ *  than the loaded page (later comments can push it back): earlier pages load until it shows. */
+export function useBotItemQuestionRead(view: BotItemViewRead, item: BotItem): void {
+  const questionId = item.waitingAsk ?? item.question?.eventId
+  const questionUnread =
+    view.eventsRead &&
+    questionId !== undefined &&
+    !view.events.some((event) => event.id === questionId)
+  const { hasEarlier, loadEarlier } = view
+  const earliest = view.events[0]?.id
+  useEffect(() => {
+    if (questionUnread && hasEarlier) {
+      loadEarlier()
+    }
+  }, [questionUnread, hasEarlier, earliest, loadEarlier])
+}
+
 /** A re-read that changed nothing keeps the shown state, so the open item doesn't redraw. */
 function withChanges(prev: Loaded | null, item: BotItem, added: BotItemEvent[]): Loaded | null {
   if (!prev) {
