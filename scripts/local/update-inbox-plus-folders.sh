@@ -15,7 +15,8 @@ set -euo pipefail
 
 BRANCH=local/inbox-plus-folders
 INBOX_REF=refs/remotes/origin/feat/bots-needs-you-inbox
-FOLDERS_REF=refs/remotes/upstream/pr-51041
+# Outside refs/remotes/upstream/*: fetch.prune would delete a PR ref kept there.
+FOLDERS_REF=refs/local/pr-51041
 APP_NAME="Orca Inbox+Folders"
 APP_DIR="$HOME/Applications"
 APP="$APP_DIR/$APP_NAME.app"
@@ -90,10 +91,18 @@ fi
 echo "--- fetch"
 git fetch --quiet upstream main
 git fetch --quiet origin feat/bots-needs-you-inbox
-git fetch --quiet upstream "+pull/51041/head:$FOLDERS_REF"
+git fetch --quiet --no-prune upstream "+pull/51041/head:$FOLDERS_REF"
 
 before=$(git rev-parse HEAD)
+# A run that fails must not leave unbuilt merges on the branch: go back to where it started.
+undo_merges() {
+  if [ "$(git rev-parse HEAD)" != "$before" ]; then
+    echo "resetting $BRANCH to $before"
+    git reset --hard --quiet "$before"
+  fi
+}
 for ref in upstream/main "$INBOX_REF" "$FOLDERS_REF"; do
+  git rev-parse --verify --quiet "$ref^{commit}" >/dev/null || { undo_merges; fail "missing ref $ref after fetch"; }
   if git merge-base --is-ancestor "$ref" HEAD; then
     continue
   fi
@@ -101,6 +110,7 @@ for ref in upstream/main "$INBOX_REF" "$FOLDERS_REF"; do
   if ! git -c merge.conflictstyle=zdiff3 merge --no-ff --no-edit "$ref"; then
     git diff --name-only --diff-filter=U | sed 's/^/  conflict: /'
     git merge --abort
+    undo_merges
     fail "merge conflict with $ref; resolve it by hand (hunk by hunk) and rerun"
   fi
 done
@@ -130,13 +140,6 @@ export CSC_IDENTITY_AUTO_DISCOVERY=false
 unset ORCA_ORCAD_TEMPLATE_PATH
 echo "--- build $ORCA_LOCAL_BUILD_VERSION"
 rm -rf out/orcad-template dist/mac-arm64
-# A failed build must not leave unbuildable merges on the branch: go back to what last built.
-undo_merges() {
-  if [ "$(git rev-parse HEAD)" != "$before" ]; then
-    echo "resetting $BRANCH to $before"
-    git reset --hard --quiet "$before"
-  fi
-}
 if ! pnpm_cmd build:unpack; then
   undo_merges
   fail "build failed (see $LOG)"
