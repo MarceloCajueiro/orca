@@ -1,11 +1,8 @@
 // A digit key answers the item's open ask with that quick reply, as clicking its row would: only an ask
 // of one question that picks one reply, and only while nothing answered it. Asks of several questions
 // or several picks are answered in the item's own view.
-import {
-  botItemQuickReplyText,
-  botItemRepliesInRowOrder,
-  type BotItemQuickReply
-} from './bot-item-ask'
+import { botItemQuickReplyText, type BotItemQuickReply } from './bot-item-ask'
+import { botItemRepliesInRowOrder } from './bot-item-reply-order'
 import type { BotItemQuestionAnswers } from './bot-item-question-answers'
 
 /** The quick replies digits 1-9 pick on this ask, numbered as its reply rows; none when digits can't answer it. */
