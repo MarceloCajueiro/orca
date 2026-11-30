@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Daily run of update-inbox-plus-folders.sh at 06:30.
+  Install: cp this file to ~/Library/LaunchAgents/ and run
+    launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.marcelo.orca-inbox-plus-folders-update.plist
+  Remove: launchctl bootout gui/$(id -u)/com.marcelo.orca-inbox-plus-folders-update
+  Log: ~/Library/Logs/orca-inbox-plus-folders-update.log
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.marcelo.orca-inbox-plus-folders-update</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/zsh</string>
+    <string>-lc</string>
+    <string>/Users/marcelo/orca/workspaces/orca/cichlid/scripts/local/update-inbox-plus-folders.sh</string>
+  </array>
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Hour</key>
+    <integer>6</integer>
+    <key>Minute</key>
+    <integer>30</integer>
+  </dict>
+  <key>LowPriorityIO</key>
+  <true/>
+  <key>Nice</key>
+  <integer>10</integer>
+</dict>
+</plist>
