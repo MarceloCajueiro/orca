@@ -67,15 +67,18 @@ app_running() {
   ps -axo command | grep -F -- "$APP/Contents/MacOS/Orca" | grep -vqF grep
 }
 
-pnpm_cmd() {
-  if pnpm --version >/dev/null 2>&1; then
-    pnpm "$@"
-  else
-    local version
-    version=$(node -p "require('./package.json').packageManager.split('@')[1].split('+')[0]")
-    node "$HOME/Library/pnpm/.tools/pnpm/$version/node_modules/pnpm/bin/pnpm.mjs" "$@"
-  fi
-}
+# This Mac's pnpm version switch can fail with ENOEXEC inside nested package scripts, so pin the
+# packageManager version first on PATH for the whole run whenever it is installed.
+pnpm_version=$(node -p "require('./package.json').packageManager.split('@')[1].split('+')[0]")
+if [ -f "$HOME/Library/pnpm/.tools/pnpm/$pnpm_version/node_modules/pnpm/bin/pnpm.mjs" ]; then
+  pnpm_shim_dir=$(mktemp -d)
+  printf '#!/bin/sh\nexec node "%s" "$@"\n' \
+    "$HOME/Library/pnpm/.tools/pnpm/$pnpm_version/node_modules/pnpm/bin/pnpm.mjs" > "$pnpm_shim_dir/pnpm"
+  chmod +x "$pnpm_shim_dir/pnpm"
+  export PATH="$pnpm_shim_dir:$PATH"
+fi
+pnpm --version >/dev/null 2>&1 || fail "no working pnpm"
+pnpm_cmd() { pnpm "$@"; }
 
 [ "$(git rev-parse --abbrev-ref HEAD)" = "$BRANCH" ] || fail "checkout is not on $BRANCH"
 [ -z "$(git status --porcelain --untracked-files=no)" ] || fail "checkout has uncommitted changes"
