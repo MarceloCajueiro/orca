@@ -119,6 +119,13 @@ export function botItemAskText(ask: BotItemAsk): string {
 
 export type BotItemQuickReply = { label: string; detail?: string; recommended: boolean }
 
+/** The order an open question's reply rows show and number: recommended first, the others in the agent's order. */
+export function botItemRepliesInRowOrder(
+  replies: readonly BotItemQuickReply[]
+): BotItemQuickReply[] {
+  return [...replies.filter((reply) => reply.recommended), ...replies.filter((r) => !r.recommended)]
+}
+
 /** One question line of a Needs you comment, with its quick replies; `multi` takes several of them. */
 export type BotItemDecision = { question: string; replies: BotItemQuickReply[]; multi?: true }
 
